@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#faf8ff">
         <meta name="description" content="Thoughtful reads and friendly recommendations at The Village Bookshop.">
+        <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
 
         <title>The Village Bookshop</title>
 

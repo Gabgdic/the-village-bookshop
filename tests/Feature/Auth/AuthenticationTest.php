@@ -3,9 +3,10 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -27,11 +28,16 @@ class AuthenticationTest extends TestCase
     {
         $this->get(route('login'))
             ->assertOk()
-            ->assertDontSee('Back to the bookshop');
+            ->assertDontSee('Back to the bookshop')
+            ->assertDontSee('Continue with Google');
 
         $this->get(route('register'))
             ->assertOk()
-            ->assertDontSee('Back to the bookshop');
+            ->assertDontSee('Back to the bookshop')
+            ->assertDontSee('Continue with Google');
+
+        $this->get('/auth/google/redirect')->assertNotFound();
+        $this->get('/auth/google/callback')->assertNotFound();
     }
 
     public function test_all_roles_use_the_single_login_page(): void
@@ -45,7 +51,13 @@ class AuthenticationTest extends TestCase
         $this->get('/admin/login')->assertNotFound();
     }
 
-    public function test_user_can_register_with_a_hashed_password_and_is_signed_in(): void
+    public function test_legacy_oauth_schema_is_preserved_safely(): void
+    {
+        $this->assertTrue(Schema::hasColumn('users', 'google_id'));
+        $this->assertFalse(Schema::hasColumn('users', 'facebook_id'));
+    }
+
+    public function test_user_can_register_with_a_non_gmail_address(): void
     {
         $response = $this->post(route('register'), [
             'name' => 'Reader One',
@@ -61,9 +73,10 @@ class AuthenticationTest extends TestCase
             'email' => 'reader@example.com',
             'role' => User::ROLE_CUSTOMER,
         ]);
+        $user = User::where('email', 'reader@example.com')->firstOrFail();
         $this->assertTrue(Hash::check(
             'Bookshop9!password',
-            User::where('email', 'reader@example.com')->firstOrFail()->password,
+            $user->password,
         ));
     }
 
@@ -73,7 +86,7 @@ class AuthenticationTest extends TestCase
             $this->from(route('register'))
                 ->post(route('register'), [
                     'name' => 'Reader One',
-                    'email' => 'reader@example.com',
+                    'email' => 'reader@gmail.com',
                     'password' => $password,
                     'password_confirmation' => $password,
                 ])
@@ -230,4 +243,5 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
     }
+
 }
